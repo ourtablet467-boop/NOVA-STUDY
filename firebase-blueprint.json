@@ -1,0 +1,210 @@
+{
+  "entities": {
+    "AcademicProfile": {
+      "title": "AcademicProfile",
+      "description": "Student academic identity, board, HSC 2027 Science defaults, and long-term ambitions",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string", "description": "Owner Firebase Auth UID" },
+        "displayName": { "type": "string", "description": "Student display name" },
+        "country": { "type": "string", "description": "Country name" },
+        "educationBoard": { "type": "string", "description": "Education board (e.g., Dhaka)" },
+        "institution": { "type": "string", "description": "College or school name" },
+        "academicLevel": { "type": "string", "description": "Current academic level (e.g., HSC)" },
+        "academicGroup": { "type": "string", "description": "Academic group (e.g., Science)" },
+        "examYear": { "type": "integer", "description": "Target board examination year" },
+        "curriculum": { "type": "string", "description": "Curriculum identifier" },
+        "mainTarget": { "type": "string", "description": "Primary academic objective" },
+        "universityTarget": { "type": "string", "description": "University admission target" },
+        "targetExamDate": { "type": "string", "description": "Target exam date label" },
+        "onboardingCompleted": { "type": "boolean", "description": "Whether onboarding is completed" },
+        "createdAt": { "type": "string", "format": "date-time", "description": "Server timestamp" },
+        "updatedAt": { "type": "string", "format": "date-time", "description": "Server timestamp" }
+      },
+      "required": [
+        "userId",
+        "displayName",
+        "country",
+        "educationBoard",
+        "academicLevel",
+        "academicGroup",
+        "examYear",
+        "onboardingCompleted",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "ScheduleProfile": {
+      "title": "ScheduleProfile",
+      "description": "Student college hours, online classes, responsibilities, and preferred study windows",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "collegeHours": { "type": "string" },
+        "onlineClassHours": { "type": "string" },
+        "dailyAvailableHours": { "type": "number" },
+        "preferredStudyWindows": { "type": "array" },
+        "breakPreferences": { "type": "string" },
+        "sleepSchedule": { "type": "string" },
+        "recurringResponsibilities": { "type": "string" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["userId", "dailyAvailableHours", "preferredStudyWindows", "createdAt", "updatedAt"]
+    },
+    "UserPreferences": {
+      "title": "UserPreferences",
+      "description": "Language, accountability intensity, communication style, and NOVA preferences",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "preferredLanguage": { "type": "string", "enum": ["en", "bn", "bilingual"] },
+        "accountabilityMode": { "type": "string", "enum": ["BALANCED", "STRICT", "VERY_STRICT"] },
+        "communicationStyle": { "type": "string", "enum": ["DIRECT_COACH", "WITTY_SARCASTIC", "ANALYTICAL"] },
+        "preferredStudyMethod": { "type": "string" },
+        "themeMode": { "type": "string", "enum": ["SYSTEM", "LIGHT", "DARK"] },
+        "novaSoundEnabled": { "type": "boolean" },
+        "novaReducedMotion": { "type": "boolean" },
+        "novaInteractionEnabled": { "type": "boolean" },
+        "reminderQuietHours": { "type": "string" },
+        "nightlyAccountabilityTime": { "type": "string" },
+        "examRemindersEnabled": { "type": "boolean" },
+        "weeklyReportRemindersEnabled": { "type": "boolean" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "userId",
+        "preferredLanguage",
+        "accountabilityMode",
+        "communicationStyle",
+        "themeMode",
+        "novaSoundEnabled",
+        "novaReducedMotion",
+        "novaInteractionEnabled",
+        "examRemindersEnabled",
+        "weeklyReportRemindersEnabled",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "Subject": {
+      "title": "Subject",
+      "description": "Managed academic subject with chapter completion and strength/weakness notes",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "name": { "type": "string" },
+        "code": { "type": "string" },
+        "totalChapters": { "type": "integer" },
+        "completedChapters": { "type": "integer" },
+        "understandingLevel": { "type": "integer" },
+        "difficulty": { "type": "string", "enum": ["EASY", "MODERATE", "CHALLENGING", "CRITICAL"] },
+        "confirmedStrengths": { "type": "string" },
+        "confirmedWeaknesses": { "type": "string" },
+        "revisionStatus": { "type": "string", "enum": ["NOT_STARTED", "IN_PROGRESS", "REVISED"] },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "userId",
+        "name",
+        "totalChapters",
+        "completedChapters",
+        "understandingLevel",
+        "difficulty",
+        "revisionStatus",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "PersonalMemory": {
+      "title": "PersonalMemory",
+      "description": "Structured Know Me academic and behavioural memory with explicit source provenance",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "category": { "type": "string", "enum": ["ACADEMIC", "SCHEDULE", "BEHAVIOUR", "PREFERENCE", "GOAL", "STRENGTH_WEAKNESS"] },
+        "title": { "type": "string" },
+        "value": { "type": "string" },
+        "sourceType": { "type": "string", "enum": ["USER_PROVIDED", "DOCUMENT_EXTRACTED", "WEB_RESEARCHED", "AI_INFERRED", "SYSTEM_OBSERVED"] },
+        "sourceReference": { "type": "string" },
+        "confidence": { "type": "number" },
+        "confirmedByUser": { "type": "boolean" },
+        "active": { "type": "boolean" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "userId",
+        "category",
+        "title",
+        "value",
+        "sourceType",
+        "confirmedByUser",
+        "active",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "AcademicRecord": {
+      "title": "AcademicRecord",
+      "description": "Examination and result-sheet score record with validated marks and topic feedback",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "examName": { "type": "string" },
+        "examDate": { "type": "string" },
+        "subjectName": { "type": "string" },
+        "marksObtained": { "type": "number" },
+        "maxMarks": { "type": "number" },
+        "grade": { "type": "string" },
+        "topicFeedback": { "type": "string" },
+        "mistakes": { "type": "string" },
+        "notes": { "type": "string" },
+        "sourceType": { "type": "string", "enum": ["USER_PROVIDED", "DOCUMENT_EXTRACTED"] },
+        "confirmedByUser": { "type": "boolean" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "userId",
+        "examName",
+        "examDate",
+        "subjectName",
+        "marksObtained",
+        "maxMarks",
+        "sourceType",
+        "confirmedByUser",
+        "createdAt",
+        "updatedAt"
+      ]
+    }
+  },
+  "firestore": {
+    "/users/{userId}/profile/academic": {
+      "schema": { "$ref": "#/entities/AcademicProfile" },
+      "description": "User's academic identity and targets"
+    },
+    "/users/{userId}/profile/schedule": {
+      "schema": { "$ref": "#/entities/ScheduleProfile" },
+      "description": "User's college, class, and daily availability schedule"
+    },
+    "/users/{userId}/profile/preferences": {
+      "schema": { "$ref": "#/entities/UserPreferences" },
+      "description": "User's language, accountability, NOVA animation, and notification preferences"
+    },
+    "/users/{userId}/subjects/{subjectId}": {
+      "schema": { "$ref": "#/entities/Subject" },
+      "description": "User's tracked subjects and syllabus completion"
+    },
+    "/users/{userId}/memories/{memoryId}": {
+      "schema": { "$ref": "#/entities/PersonalMemory" },
+      "description": "User's Know Me structured academic memory entries"
+    },
+    "/users/{userId}/academicRecords/{recordId}": {
+      "schema": { "$ref": "#/entities/AcademicRecord" },
+      "description": "User's verified examination results and academic history"
+    }
+  }
+}

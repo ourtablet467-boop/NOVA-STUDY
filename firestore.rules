@@ -1,0 +1,239 @@
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // Global safety net: deny everything not explicitly allowed
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isOwner(userId) {
+      return isSignedIn() && request.auth.uid == userId;
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function isNumber(val) {
+      return val is int || val is float;
+    }
+
+    function isBoundedString(val, minLen, maxLen) {
+      return val is string && val.size() >= minLen && val.size() <= maxLen;
+    }
+
+    function isTimestampBounded(val) {
+      return val is timestamp && val <= request.time;
+    }
+
+    function isValidAcademicProfile(data) {
+      return data.userId is string &&
+             data.userId.size() >= 1 && data.userId.size() <= 128 &&
+             isBoundedString(data.displayName, 1, 100) &&
+             isBoundedString(data.country, 1, 60) &&
+             isBoundedString(data.educationBoard, 1, 80) &&
+             (!('institution' in data) || isBoundedString(data.institution, 0, 120)) &&
+             isBoundedString(data.academicLevel, 1, 60) &&
+             isBoundedString(data.academicGroup, 1, 60) &&
+             data.examYear is int && data.examYear >= 2024 && data.examYear <= 2035 &&
+             (!('curriculum' in data) || isBoundedString(data.curriculum, 0, 80)) &&
+             (!('mainTarget' in data) || isBoundedString(data.mainTarget, 0, 300)) &&
+             (!('universityTarget' in data) || isBoundedString(data.universityTarget, 0, 200)) &&
+             (!('targetExamDate' in data) || isBoundedString(data.targetExamDate, 0, 40)) &&
+             data.onboardingCompleted is bool;
+    }
+
+    function isValidScheduleProfile(data) {
+      return data.userId is string &&
+             data.userId.size() >= 1 && data.userId.size() <= 128 &&
+             (!('collegeHours' in data) || isBoundedString(data.collegeHours, 0, 200)) &&
+             (!('onlineClassHours' in data) || isBoundedString(data.onlineClassHours, 0, 200)) &&
+             isNumber(data.dailyAvailableHours) && data.dailyAvailableHours >= 0.0 && data.dailyAvailableHours <= 18.0 &&
+             data.preferredStudyWindows is list && data.preferredStudyWindows.size() <= 10 &&
+             (data.preferredStudyWindows.size() == 0 || data.preferredStudyWindows[0] is string) &&
+             (!('breakPreferences' in data) || isBoundedString(data.breakPreferences, 0, 200)) &&
+             (!('sleepSchedule' in data) || isBoundedString(data.sleepSchedule, 0, 100)) &&
+             (!('recurringResponsibilities' in data) || isBoundedString(data.recurringResponsibilities, 0, 300));
+    }
+
+    function isValidUserPreferences(data) {
+      return data.userId is string &&
+             data.userId.size() >= 1 && data.userId.size() <= 128 &&
+             data.preferredLanguage in ['en', 'bn', 'bilingual'] &&
+             data.accountabilityMode in ['BALANCED', 'STRICT', 'VERY_STRICT'] &&
+             data.communicationStyle in ['DIRECT_COACH', 'WITTY_SARCASTIC', 'ANALYTICAL'] &&
+             (!('preferredStudyMethod' in data) || isBoundedString(data.preferredStudyMethod, 0, 120)) &&
+             data.themeMode in ['SYSTEM', 'LIGHT', 'DARK'] &&
+             data.novaSoundEnabled is bool &&
+             data.novaReducedMotion is bool &&
+             data.novaInteractionEnabled is bool &&
+             (!('reminderQuietHours' in data) || isBoundedString(data.reminderQuietHours, 0, 60)) &&
+             (!('nightlyAccountabilityTime' in data) || isBoundedString(data.nightlyAccountabilityTime, 0, 20)) &&
+             data.examRemindersEnabled is bool &&
+             data.weeklyReportRemindersEnabled is bool;
+    }
+
+    function isValidSubject(data) {
+      return data.userId is string &&
+             data.userId.size() >= 1 && data.userId.size() <= 128 &&
+             isBoundedString(data.name, 1, 80) &&
+             (!('code' in data) || isBoundedString(data.code, 0, 20)) &&
+             data.totalChapters is int && data.totalChapters >= 0 && data.totalChapters <= 100 &&
+             data.completedChapters is int && data.completedChapters >= 0 && data.completedChapters <= data.totalChapters &&
+             data.understandingLevel is int && data.understandingLevel >= 1 && data.understandingLevel <= 5 &&
+             data.difficulty in ['EASY', 'MODERATE', 'CHALLENGING', 'CRITICAL'] &&
+             (!('confirmedStrengths' in data) || isBoundedString(data.confirmedStrengths, 0, 300)) &&
+             (!('confirmedWeaknesses' in data) || isBoundedString(data.confirmedWeaknesses, 0, 300)) &&
+             data.revisionStatus in ['NOT_STARTED', 'IN_PROGRESS', 'REVISED'];
+    }
+
+    function isValidPersonalMemory(data) {
+      return data.userId is string &&
+             data.userId.size() >= 1 && data.userId.size() <= 128 &&
+             data.category in ['ACADEMIC', 'SCHEDULE', 'BEHAVIOUR', 'PREFERENCE', 'GOAL', 'STRENGTH_WEAKNESS'] &&
+             isBoundedString(data.title, 1, 120) &&
+             isBoundedString(data.value, 1, 1000) &&
+             data.sourceType in ['USER_PROVIDED', 'DOCUMENT_EXTRACTED', 'WEB_RESEARCHED', 'AI_INFERRED', 'SYSTEM_OBSERVED'] &&
+             (!('sourceReference' in data) || isBoundedString(data.sourceReference, 0, 200)) &&
+             (!('confidence' in data) || (isNumber(data.confidence) && data.confidence >= 0.0 && data.confidence <= 1.0)) &&
+             data.confirmedByUser is bool &&
+             data.active is bool;
+    }
+
+    function isValidAcademicRecord(data) {
+      return data.userId is string &&
+             data.userId.size() >= 1 && data.userId.size() <= 128 &&
+             isBoundedString(data.examName, 1, 120) &&
+             isBoundedString(data.examDate, 1, 40) &&
+             isBoundedString(data.subjectName, 1, 80) &&
+             isNumber(data.marksObtained) &&
+             isNumber(data.maxMarks) &&
+             data.maxMarks > 0.0 && data.maxMarks <= 1000.0 &&
+             data.marksObtained >= 0.0 && data.marksObtained <= data.maxMarks &&
+             (!('grade' in data) || isBoundedString(data.grade, 0, 20)) &&
+             (!('topicFeedback' in data) || isBoundedString(data.topicFeedback, 0, 500)) &&
+             (!('mistakes' in data) || isBoundedString(data.mistakes, 0, 500)) &&
+             (!('notes' in data) || isBoundedString(data.notes, 0, 500)) &&
+             data.sourceType in ['USER_PROVIDED', 'DOCUMENT_EXTRACTED'] &&
+             data.confirmedByUser is bool;
+    }
+
+    match /users/{userId}/profile/{profileDocId} {
+      allow list: if isOwner(userId);
+      allow get, delete: if isOwner(userId) && profileDocId in ['academic', 'schedule', 'preferences'];
+
+      allow create: if isOwner(userId) &&
+        incoming().userId == userId &&
+        isTimestampBounded(incoming().createdAt) &&
+        isTimestampBounded(incoming().updatedAt) && (
+          (profileDocId == 'academic' &&
+           incoming().keys().hasAll(['userId', 'displayName', 'country', 'educationBoard', 'academicLevel', 'academicGroup', 'examYear', 'onboardingCompleted', 'createdAt', 'updatedAt']) &&
+           incoming().keys().hasOnly(['userId', 'displayName', 'country', 'educationBoard', 'institution', 'academicLevel', 'academicGroup', 'examYear', 'curriculum', 'mainTarget', 'universityTarget', 'targetExamDate', 'onboardingCompleted', 'createdAt', 'updatedAt']) &&
+           isValidAcademicProfile(incoming())) ||
+          (profileDocId == 'schedule' &&
+           incoming().keys().hasAll(['userId', 'dailyAvailableHours', 'preferredStudyWindows', 'createdAt', 'updatedAt']) &&
+           incoming().keys().hasOnly(['userId', 'collegeHours', 'onlineClassHours', 'dailyAvailableHours', 'preferredStudyWindows', 'breakPreferences', 'sleepSchedule', 'recurringResponsibilities', 'createdAt', 'updatedAt']) &&
+           isValidScheduleProfile(incoming())) ||
+          (profileDocId == 'preferences' &&
+           incoming().keys().hasAll(['userId', 'preferredLanguage', 'accountabilityMode', 'communicationStyle', 'themeMode', 'novaSoundEnabled', 'novaReducedMotion', 'novaInteractionEnabled', 'examRemindersEnabled', 'weeklyReportRemindersEnabled', 'createdAt', 'updatedAt']) &&
+           incoming().keys().hasOnly(['userId', 'preferredLanguage', 'accountabilityMode', 'communicationStyle', 'preferredStudyMethod', 'themeMode', 'novaSoundEnabled', 'novaReducedMotion', 'novaInteractionEnabled', 'reminderQuietHours', 'nightlyAccountabilityTime', 'examRemindersEnabled', 'weeklyReportRemindersEnabled', 'createdAt', 'updatedAt']) &&
+           isValidUserPreferences(incoming()))
+        );
+
+      allow update: if isOwner(userId) &&
+        incoming().userId == existing().userId &&
+        incoming().createdAt == existing().createdAt &&
+        isTimestampBounded(incoming().updatedAt) && (
+          (profileDocId == 'academic' &&
+           isValidAcademicProfile(incoming()) &&
+           incoming().diff(existing()).affectedKeys().hasOnly(['displayName', 'country', 'educationBoard', 'institution', 'academicLevel', 'academicGroup', 'examYear', 'curriculum', 'mainTarget', 'universityTarget', 'targetExamDate', 'onboardingCompleted', 'updatedAt'])) ||
+          (profileDocId == 'schedule' &&
+           isValidScheduleProfile(incoming()) &&
+           incoming().diff(existing()).affectedKeys().hasOnly(['collegeHours', 'onlineClassHours', 'dailyAvailableHours', 'preferredStudyWindows', 'breakPreferences', 'sleepSchedule', 'recurringResponsibilities', 'updatedAt'])) ||
+          (profileDocId == 'preferences' &&
+           isValidUserPreferences(incoming()) &&
+           incoming().diff(existing()).affectedKeys().hasOnly(['preferredLanguage', 'accountabilityMode', 'communicationStyle', 'preferredStudyMethod', 'themeMode', 'novaSoundEnabled', 'novaReducedMotion', 'novaInteractionEnabled', 'reminderQuietHours', 'nightlyAccountabilityTime', 'examRemindersEnabled', 'weeklyReportRemindersEnabled', 'updatedAt']))
+        );
+    }
+
+    match /users/{userId}/subjects/{subjectId} {
+      allow list: if isOwner(userId);
+      allow get, delete: if isOwner(userId) && isValidId(subjectId);
+
+      allow create: if isOwner(userId) &&
+        isValidId(subjectId) &&
+        incoming().userId == userId &&
+        incoming().keys().hasAll(['userId', 'name', 'totalChapters', 'completedChapters', 'understandingLevel', 'difficulty', 'revisionStatus', 'createdAt', 'updatedAt']) &&
+        incoming().keys().hasOnly(['userId', 'name', 'code', 'totalChapters', 'completedChapters', 'understandingLevel', 'difficulty', 'confirmedStrengths', 'confirmedWeaknesses', 'revisionStatus', 'createdAt', 'updatedAt']) &&
+        isTimestampBounded(incoming().createdAt) &&
+        isTimestampBounded(incoming().updatedAt) &&
+        isValidSubject(incoming());
+
+      allow update: if isOwner(userId) &&
+        isValidId(subjectId) &&
+        isValidSubject(incoming()) &&
+        incoming().userId == existing().userId &&
+        incoming().createdAt == existing().createdAt &&
+        isTimestampBounded(incoming().updatedAt) &&
+        incoming().diff(existing()).affectedKeys().hasOnly(['name', 'code', 'totalChapters', 'completedChapters', 'understandingLevel', 'difficulty', 'confirmedStrengths', 'confirmedWeaknesses', 'revisionStatus', 'updatedAt']);
+    }
+
+    match /users/{userId}/memories/{memoryId} {
+      allow list: if isOwner(userId);
+      allow get, delete: if isOwner(userId) && isValidId(memoryId);
+
+      allow create: if isOwner(userId) &&
+        isValidId(memoryId) &&
+        incoming().userId == userId &&
+        incoming().keys().hasAll(['userId', 'category', 'title', 'value', 'sourceType', 'confirmedByUser', 'active', 'createdAt', 'updatedAt']) &&
+        incoming().keys().hasOnly(['userId', 'category', 'title', 'value', 'sourceType', 'sourceReference', 'confidence', 'confirmedByUser', 'active', 'createdAt', 'updatedAt']) &&
+        isTimestampBounded(incoming().createdAt) &&
+        isTimestampBounded(incoming().updatedAt) &&
+        isValidPersonalMemory(incoming());
+
+      allow update: if isOwner(userId) &&
+        isValidId(memoryId) &&
+        isValidPersonalMemory(incoming()) &&
+        incoming().userId == existing().userId &&
+        incoming().createdAt == existing().createdAt &&
+        isTimestampBounded(incoming().updatedAt) &&
+        incoming().diff(existing()).affectedKeys().hasOnly(['category', 'title', 'value', 'sourceType', 'sourceReference', 'confidence', 'confirmedByUser', 'active', 'updatedAt']);
+    }
+
+    match /users/{userId}/academicRecords/{recordId} {
+      allow list: if isOwner(userId);
+      allow get, delete: if isOwner(userId) && isValidId(recordId);
+
+      allow create: if isOwner(userId) &&
+        isValidId(recordId) &&
+        incoming().userId == userId &&
+        incoming().keys().hasAll(['userId', 'examName', 'examDate', 'subjectName', 'marksObtained', 'maxMarks', 'sourceType', 'confirmedByUser', 'createdAt', 'updatedAt']) &&
+        incoming().keys().hasOnly(['userId', 'examName', 'examDate', 'subjectName', 'marksObtained', 'maxMarks', 'grade', 'topicFeedback', 'mistakes', 'notes', 'sourceType', 'confirmedByUser', 'createdAt', 'updatedAt']) &&
+        isTimestampBounded(incoming().createdAt) &&
+        isTimestampBounded(incoming().updatedAt) &&
+        isValidAcademicRecord(incoming());
+
+      allow update: if isOwner(userId) &&
+        isValidId(recordId) &&
+        isValidAcademicRecord(incoming()) &&
+        incoming().userId == existing().userId &&
+        incoming().createdAt == existing().createdAt &&
+        isTimestampBounded(incoming().updatedAt) &&
+        incoming().diff(existing()).affectedKeys().hasOnly(['examName', 'examDate', 'subjectName', 'marksObtained', 'maxMarks', 'grade', 'topicFeedback', 'mistakes', 'notes', 'sourceType', 'confirmedByUser', 'updatedAt']);
+    }
+  }
+}

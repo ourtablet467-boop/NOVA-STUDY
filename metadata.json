@@ -1,0 +1,6 @@
+{
+  "name": "NOVA Study",
+  "description": "Personal AI-powered study tracking, academic planning, and accountability ecosystem for HSC 2027 students",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

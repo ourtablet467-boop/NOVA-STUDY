@@ -1,0 +1,30 @@
+<resources>
+    <string name="app_name">NOVA Study</string>
+
+    <!-- Bottom Navigation (6 Direct Destinations) -->
+    <string name="nav_home">হোম</string>
+    <string name="nav_planner">প্ল্যানার</string>
+    <string name="nav_focus">ফোকাস</string>
+    <string name="nav_battle">ব্যাটল</string>
+    <string name="nav_leaderboard">লিডারবোর্ড</string>
+    <string name="nav_profile">প্রোফাইল</string>
+
+    <!-- Auth & Onboarding -->
+    <string name="auth_title">NOVA-র সাথে পরিচিত হও</string>
+    <string name="auth_subtitle">তোমার HSC 2027 পড়াশোনার কঠোর ও বুদ্ধিদীপ্ত জবাবদিহি সঙ্গী।</string>
+    <string name="sign_in_google">Google দিয়ে সাইন ইন করুন</string>
+    <string name="sign_out">সাইন আউট</string>
+
+    <!-- Sections -->
+    <string name="section_know_me">আমার তথ্য (Know Me)</string>
+    <string name="section_academic_records">পরীক্ষার ফলাফল</string>
+    <string name="section_subjects">বিষয় ও সিলেবাস</string>
+    <string name="section_settings">সেটিংস ও প্রাইভেসি</string>
+
+    <!-- Actions -->
+    <string name="action_sync_now">সিঙ্ক করুন</string>
+    <string name="action_save">সংরক্ষণ</string>
+    <string name="action_cancel">বাতিল</string>
+    <string name="action_delete">মুছুন</string>
+    <string name="action_confirm">নিশ্চিত করুন</string>
+</resources>

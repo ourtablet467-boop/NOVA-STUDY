@@ -1,0 +1,30 @@
+<resources>
+    <string name="app_name">NOVA Study</string>
+
+    <!-- Bottom Navigation (6 Direct Destinations) -->
+    <string name="nav_home">Home</string>
+    <string name="nav_planner">Planner</string>
+    <string name="nav_focus">Focus</string>
+    <string name="nav_battle">Battle</string>
+    <string name="nav_leaderboard">Leaderboard</string>
+    <string name="nav_profile">Profile</string>
+
+    <!-- Auth & Onboarding -->
+    <string name="auth_title">Meet NOVA</string>
+    <string name="auth_subtitle">Your strict, witty HSC 2027 study accountability companion.</string>
+    <string name="sign_in_google">Sign in with Google</string>
+    <string name="sign_out">Sign Out</string>
+
+    <!-- Sections -->
+    <string name="section_know_me">Know Me Memory</string>
+    <string name="section_academic_records">Academic Records</string>
+    <string name="section_subjects">Subjects &amp; Syllabus</string>
+    <string name="section_settings">Settings &amp; Privacy</string>
+
+    <!-- Actions -->
+    <string name="action_sync_now">Sync Now</string>
+    <string name="action_save">Save</string>
+    <string name="action_cancel">Cancel</string>
+    <string name="action_delete">Delete</string>
+    <string name="action_confirm">Confirm</string>
+</resources>
