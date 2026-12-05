@@ -286,8 +286,136 @@ test("Subjects and academic records enforce numeric bounds and ownership", async
     })
   );
 
-  // Unimplemented Part 2-4 collections remain denied by catch-all
+  // Unimplemented Part 3-4 collections remain denied by catch-all
   await assertFails(
-    aliceDb.collection("users").doc(ALICE_UID).collection("weeklyPlans").get()
+    aliceDb.collection("users").doc(ALICE_UID).collection("focusSessions").get()
   );
+});
+
+test("Planner weeklyPlans, dailyActivities, plannerNotes, and scheduleBlocks enforce ownership and bounds", async () => {
+  const aliceDb = testEnv.authenticatedContext(ALICE_UID).firestore();
+  const bobDb = testEnv.authenticatedContext(BOB_UID).firestore();
+  const created = new Date(Date.now() - 10000);
+
+  // Valid weekly plan
+  await assertSucceeds(
+    aliceDb.collection("users").doc(ALICE_UID).collection("weeklyPlans").doc("plan_1").set({
+      userId: ALICE_UID,
+      weekStartDate: "2026-12-05",
+      weekEndDate: "2026-12-11",
+      title: "Vectors & Organic Chem Week",
+      sourceInputMethod: "KEEP_STYLE_WRITE_PLAN",
+      objectives: ["Finish Vector dot/cross product", "Friday Exam Prep"],
+      fridayExamSubjects: ["Physics 1st Paper"],
+      fridayExamFocusNote: "Timed MCQ + CQ",
+      status: "ACTIVE",
+      evaluationScore: 86,
+      evaluationVerdict: "APPROPRIATE",
+      evaluationSummary: "Balanced workload across Sat-Thu with Friday exam.",
+      revisionNumber: 1,
+      createdAt: created,
+      updatedAt: created,
+    })
+  );
+
+  // Invalid date format in weekly plan fails
+  await assertFails(
+    aliceDb.collection("users").doc(ALICE_UID).collection("weeklyPlans").doc("plan_bad").set({
+      userId: ALICE_UID,
+      weekStartDate: "Saturday",
+      weekEndDate: "2026-12-11",
+      title: "Bad Plan",
+      sourceInputMethod: "CAMERA_CAPTURE",
+      objectives: [],
+      fridayExamSubjects: [],
+      fridayExamFocusNote: "",
+      status: "DRAFT",
+      evaluationSummary: "",
+      revisionNumber: 1,
+      createdAt: created,
+      updatedAt: created,
+    })
+  );
+
+  // Valid daily activity
+  await assertSucceeds(
+    aliceDb.collection("users").doc(ALICE_UID).collection("dailyActivities").doc("act_1").set({
+      userId: ALICE_UID,
+      weeklyPlanId: "plan_1",
+      plannedDate: "2026-12-05",
+      dayOfWeek: "SATURDAY",
+      subjectName: "Physics 1st Paper",
+      chapterOrTopic: "Vectors Ch 2",
+      title: "Solve Vector Calculus Problems",
+      description: "Exercise 2A-2C",
+      activityType: "PROBLEM_SOLVING",
+      priority: "HIGH",
+      estimatedDurationMinutes: 60,
+      status: "PENDING",
+      sortOrder: 1,
+      sourceMethod: "CAMERA_CAPTURE",
+      uncertaintyNote: "",
+      createdAt: created,
+      updatedAt: created,
+    })
+  );
+
+  // Duration out of bounds fails (> 720 min)
+  await assertFails(
+    aliceDb.collection("users").doc(ALICE_UID).collection("dailyActivities").doc("act_bad").set({
+      userId: ALICE_UID,
+      weeklyPlanId: "plan_1",
+      plannedDate: "2026-12-05",
+      dayOfWeek: "SATURDAY",
+      subjectName: "Physics 1st Paper",
+      chapterOrTopic: "",
+      title: "Impossible Marathon",
+      description: "",
+      activityType: "CUSTOM",
+      priority: "LOW",
+      estimatedDurationMinutes: 1500,
+      status: "PENDING",
+      sortOrder: 2,
+      sourceMethod: "KEEP_STYLE_WRITE_PLAN",
+      uncertaintyNote: "",
+      createdAt: created,
+      updatedAt: created,
+    })
+  );
+
+  // Valid planner note + schedule block
+  await assertSucceeds(
+    aliceDb.collection("users").doc(ALICE_UID).collection("plannerNotes").doc("note_1").set({
+      userId: ALICE_UID,
+      title: "Week 1 Rough Notes",
+      bodyText: "Finish Physics Vector problems on Saturday morning",
+      isChecklistMode: true,
+      checklistItems: [{ id: "c1", text: "Physics Vector", checked: false, estimatedMinutes: 45 }],
+      tags: ["physics"],
+      isPinned: false,
+      lastEditedAtMillis: Date.now() - 1000,
+      createdAt: created,
+      updatedAt: created,
+    })
+  );
+
+  await assertSucceeds(
+    aliceDb.collection("users").doc(ALICE_UID).collection("scheduleBlocks").doc("blk_1").set({
+      userId: ALICE_UID,
+      title: "Dhaka College Classes",
+      blockType: "COLLEGE",
+      startTime24: "08:30",
+      endTime24: "13:30",
+      daysOfWeek: ["SUNDAY", "MONDAY", "TUESDAY", "WEDNESDAY", "THURSDAY"],
+      isConfirmedByUser: true,
+      createdAt: created,
+      updatedAt: created,
+    })
+  );
+
+  // Cross-user isolation on Planner data
+  await assertFails(bobDb.collection("users").doc(ALICE_UID).collection("weeklyPlans").get());
+  await assertFails(bobDb.collection("users").doc(ALICE_UID).collection("dailyActivities").doc("act_1").get());
+  await assertFails(bobDb.collection("users").doc(ALICE_UID).collection("plannerNotes").doc("note_1").delete());
+  await assertFails(bobDb.collection("users").doc(ALICE_UID).collection("scheduleBlocks").get());
 });

@@ -25,6 +25,7 @@ import androidx.navigation.compose.composable
 import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.compose.rememberNavController
 import com.example.ai.NovaAiService
+import com.example.ai.PlannerImportProcessor
 import com.example.core.design.NovaTheme
 import com.example.core.navigation.NovaBottomBar
 import com.example.core.navigation.NovaSubRoutes
@@ -33,14 +34,27 @@ import com.example.core.security.configureAppCheck
 import com.example.data.local.NovaPreferencesStore
 import com.example.data.remote.AuthManager
 import com.example.data.repository.AcademicRepository
+import com.example.data.repository.PlannerFileStorage
+import com.example.data.repository.PlannerRepository
 import com.example.domain.model.AcademicProfile
 import com.example.domain.model.LanguageOption
 import com.example.domain.model.ThemeMode
+import com.example.domain.planner.PlannerDateUtils
 import com.example.feature.auth.AuthScreen
 import com.example.feature.home.HomeScreen
 import com.example.feature.home.HomeViewModel
 import com.example.feature.onboarding.OnboardingScreen
 import com.example.feature.onboarding.OnboardingViewModel
+import com.example.feature.planner.DailyActivityScreen
+import com.example.feature.planner.PlanEditorScreen
+import com.example.feature.planner.PlannerScreen
+import com.example.feature.planner.PlannerViewModel
+import com.example.feature.planner.ScheduleBlocksScreen
+import com.example.feature.planner.WeeklyPathwayScreen
+import com.example.feature.planner.WeeklyPlanScreen
+import com.example.feature.planner.import.CameraCaptureScreen
+import com.example.feature.planner.import.GalleryImportScreen
+import com.example.feature.planner.import.ImportReviewScreen
 import com.example.feature.profile.AcademicRecordsScreen
 import com.example.feature.profile.EditIdentityScheduleScreen
 import com.example.feature.profile.KnowMeMemoryScreen
@@ -84,7 +98,12 @@ class MainActivity : ComponentActivity() {
             } else {
                 key(activeUser.uid) {
                     val repository = remember(activeUser.uid) { AcademicRepository(appContext) }
+                    val plannerRepository = remember(activeUser.uid) { PlannerRepository(appContext) }
+                    val fileStorage = remember(activeUser.uid) { PlannerFileStorage(appContext) }
                     val aiService = remember(activeUser.uid) { NovaAiService(preferencesStore) }
+                    val importProcessor = remember(activeUser.uid) {
+                        PlannerImportProcessor(appContext, plannerRepository, fileStorage, aiService)
+                    }
 
                     val homeViewModel: HomeViewModel = viewModel(
                         key = "home_${activeUser.uid}",
@@ -94,7 +113,8 @@ class MainActivity : ComponentActivity() {
                                     repository = repository,
                                     aiService = aiService,
                                     preferencesStore = preferencesStore,
-                                    currentUserId = activeUser.uid
+                                    currentUserId = activeUser.uid,
+                                    plannerRepository = plannerRepository
                                 )
                             }
                         }
@@ -109,6 +129,23 @@ class MainActivity : ComponentActivity() {
                                     aiService = aiService,
                                     currentUserId = activeUser.uid,
                                     userEmail = activeUser.email.orEmpty()
+                                )
+                            }
+                        }
+                    )
+
+                    val plannerViewModel: PlannerViewModel = viewModel(
+                        key = "planner_${activeUser.uid}",
+                        factory = viewModelFactory {
+                            initializer {
+                                PlannerViewModel(
+                                    appContext = appContext,
+                                    plannerRepository = plannerRepository,
+                                    academicRepository = repository,
+                                    fileStorage = fileStorage,
+                                    aiGateway = aiService,
+                                    importProcessor = importProcessor,
+                                    currentUserId = activeUser.uid
                                 )
                             }
                         }
@@ -158,7 +195,10 @@ class MainActivity : ComponentActivity() {
                                 } else {
                                     NovaAuthenticatedShell(
                                         homeViewModel = homeViewModel,
-                                        profileViewModel = profileViewModel
+                                        plannerViewModel = plannerViewModel,
+                                        profileViewModel = profileViewModel,
+                                        plannerRepository = plannerRepository,
+                                        currentUserId = activeUser.uid
                                     )
                                 }
                             }
@@ -173,7 +213,10 @@ class MainActivity : ComponentActivity() {
 @Composable
 fun NovaAuthenticatedShell(
     homeViewModel: HomeViewModel,
-    profileViewModel: ProfileViewModel
+    plannerViewModel: PlannerViewModel,
+    profileViewModel: ProfileViewModel,
+    plannerRepository: PlannerRepository,
+    currentUserId: String
 ) {
     val navController = rememberNavController()
     val backStackEntry by navController.currentBackStackEntryAsState()
@@ -181,14 +224,19 @@ fun NovaAuthenticatedShell(
 
     val homeData by homeViewModel.uiData.collectAsStateWithLifecycle()
     val activeScene by homeViewModel.activeFullScreenScene.collectAsStateWithLifecycle()
+    val plannerActiveScene by plannerViewModel.activeScene.collectAsStateWithLifecycle()
 
     val reducedMotion = homeData.preferences?.novaReducedMotion == true
     val banglaMode = homeData.preferences?.preferredLanguage == LanguageOption.BANGLA
-    val hideBottomBar = activeScene != null && currentRoute == NovaTopLevelDestination.HOME.route
+    val hideBottomBar = (activeScene != null && currentRoute == NovaTopLevelDestination.HOME.route) ||
+        (plannerActiveScene != null && currentRoute == NovaTopLevelDestination.PLANNER.route) ||
+        currentRoute == NovaSubRoutes.PLANNER_CAMERA
 
     val navigateTab: (NovaTopLevelDestination) -> Unit = { dest ->
         if (dest == NovaTopLevelDestination.PROFILE && currentRoute?.startsWith("profile/") == true) {
             navController.popBackStack(NovaTopLevelDestination.PROFILE.route, inclusive = false)
+        } else if (dest == NovaTopLevelDestination.PLANNER && currentRoute?.startsWith("planner/") == true) {
+            navController.popBackStack(NovaTopLevelDestination.PLANNER.route, inclusive = false)
         } else {
             navController.navigate(dest.route) {
                 popUpTo(navController.graph.findStartDestination().id) {
@@ -227,15 +275,123 @@ fun NovaAuthenticatedShell(
                     onNavigateToRecords = { navController.navigate(NovaSubRoutes.ACADEMIC_RECORDS) },
                     onNavigateToSubjects = { navController.navigate(NovaSubRoutes.SUBJECTS) },
                     onNavigateToPlanner = { navigateTab(NovaTopLevelDestination.PLANNER) },
-                    onNavigateToFocus = { navigateTab(NovaTopLevelDestination.FOCUS) }
+                    onNavigateToFocus = { navigateTab(NovaTopLevelDestination.FOCUS) },
+                    onNavigateToPathway = { navController.navigate(NovaSubRoutes.PLANNER_PATHWAY) },
+                    onOpenTodayPlanner = {
+                        plannerViewModel.selectDate(PlannerDateUtils.todayDhaka())
+                        navController.navigate(NovaSubRoutes.PLANNER_DAY_DETAIL)
+                    }
                 )
             }
             composable(NovaTopLevelDestination.PLANNER.route) {
-                UpcomingFeatureScreen(
-                    destination = NovaTopLevelDestination.PLANNER,
-                    reducedMotion = reducedMotion,
-                    onOpenHome = { navigateTab(NovaTopLevelDestination.HOME) },
-                    onOpenKnowMe = { navController.navigate(NovaSubRoutes.KNOW_ME) }
+                PlannerScreen(
+                    viewModel = plannerViewModel,
+                    onOpenCamera = {
+                        navController.navigate(NovaSubRoutes.PLANNER_CAMERA)
+                    },
+                    onOpenGallery = {
+                        navController.navigate(NovaSubRoutes.PLANNER_GALLERY)
+                    },
+                    onOpenWritePlan = {
+                        navController.navigate(NovaSubRoutes.PLANNER_WRITE_NOTE)
+                    },
+                    onOpenPathway = {
+                        navController.navigate(NovaSubRoutes.PLANNER_PATHWAY)
+                    },
+                    onOpenWeeklyPlan = {
+                        navController.navigate(NovaSubRoutes.PLANNER_WEEK_EDITOR)
+                    },
+                    onOpenScheduleBlocks = {
+                        navController.navigate(NovaSubRoutes.PLANNER_SCHEDULE_BLOCKS)
+                    },
+                    onOpenImportReview = {
+                        navController.navigate(NovaSubRoutes.PLANNER_IMPORT_REVIEW)
+                    }
+                )
+            }
+            composable(NovaSubRoutes.PLANNER_CAMERA) {
+                CameraCaptureScreen(
+                    viewModel = plannerViewModel,
+                    onBack = { navController.popBackStack() },
+                    onSwitchToGallery = {
+                        plannerViewModel.startNewGalleryJob()
+                        navController.navigate(NovaSubRoutes.PLANNER_GALLERY) {
+                            popUpTo(NovaSubRoutes.PLANNER_CAMERA) { inclusive = true }
+                        }
+                    },
+                    onReadyForReview = {
+                        navController.navigate(NovaSubRoutes.PLANNER_IMPORT_REVIEW) {
+                            popUpTo(NovaSubRoutes.PLANNER_CAMERA) { inclusive = true }
+                        }
+                    }
+                )
+            }
+            composable(NovaSubRoutes.PLANNER_GALLERY) {
+                GalleryImportScreen(
+                    viewModel = plannerViewModel,
+                    onBack = { navController.popBackStack() },
+                    onReadyForReview = {
+                        navController.navigate(NovaSubRoutes.PLANNER_IMPORT_REVIEW) {
+                            popUpTo(NovaSubRoutes.PLANNER_GALLERY) { inclusive = true }
+                        }
+                    }
+                )
+            }
+            composable(NovaSubRoutes.PLANNER_WRITE_NOTE) {
+                PlanEditorScreen(
+                    viewModel = plannerViewModel,
+                    onBack = { navController.popBackStack() },
+                    onConvertedToReview = {
+                        navController.navigate(NovaSubRoutes.PLANNER_IMPORT_REVIEW)
+                    }
+                )
+            }
+            composable(NovaSubRoutes.PLANNER_IMPORT_REVIEW) {
+                ImportReviewScreen(
+                    viewModel = plannerViewModel,
+                    onBack = { navController.popBackStack() },
+                    onConfirmed = {
+                        navController.navigate(NovaSubRoutes.PLANNER_PATHWAY) {
+                            popUpTo(NovaTopLevelDestination.PLANNER.route) { inclusive = false }
+                        }
+                    }
+                )
+            }
+            composable(NovaSubRoutes.PLANNER_PATHWAY) {
+                WeeklyPathwayScreen(
+                    viewModel = plannerViewModel,
+                    onBack = { navController.popBackStack() },
+                    onOpenDayDetail = { dateStr ->
+                        plannerViewModel.selectDate(dateStr)
+                        navController.navigate(NovaSubRoutes.PLANNER_DAY_DETAIL)
+                    },
+                    onOpenWeeklyEditor = {
+                        navController.navigate(NovaSubRoutes.PLANNER_WEEK_EDITOR)
+                    }
+                )
+            }
+            composable(NovaSubRoutes.PLANNER_WEEK_EDITOR) {
+                WeeklyPlanScreen(
+                    viewModel = plannerViewModel,
+                    onBack = { navController.popBackStack() },
+                    onOpenScheduleBlocks = {
+                        navController.navigate(NovaSubRoutes.PLANNER_SCHEDULE_BLOCKS)
+                    }
+                )
+            }
+            composable(NovaSubRoutes.PLANNER_DAY_DETAIL) {
+                DailyActivityScreen(
+                    viewModel = plannerViewModel,
+                    onBack = { navController.popBackStack() },
+                    onOpenWeeklyEditor = {
+                        navController.navigate(NovaSubRoutes.PLANNER_WEEK_EDITOR)
+                    }
+                )
+            }
+            composable(NovaSubRoutes.PLANNER_SCHEDULE_BLOCKS) {
+                ScheduleBlocksScreen(
+                    viewModel = plannerViewModel,
+                    onBack = { navController.popBackStack() }
                 )
             }
             composable(NovaTopLevelDestination.FOCUS.route) {
@@ -294,7 +450,9 @@ fun NovaAuthenticatedShell(
                 SettingsPrivacyScreen(
                     viewModel = profileViewModel,
                     onBack = { navController.popBackStack() },
-                    onSignedOut = {}
+                    onSignedOut = {},
+                    onBeforeSignOutExtra = { plannerRepository.stopRemoteSync() },
+                    onDeleteAllExtra = { plannerRepository.deleteAllPlannerDataLocalAndRemote(currentUserId) }
                 )
             }
             composable(NovaSubRoutes.EDIT_PROFILE) {

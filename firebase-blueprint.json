@@ -179,6 +179,150 @@
         "createdAt",
         "updatedAt"
       ]
+    },
+    "WeeklyPlan": {
+      "title": "WeeklyPlan",
+      "description": "Saturday-to-Friday academic weekly plan created via camera scan, gallery/PDF import, or Keep-style notes",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "weekStartDate": { "type": "string" },
+        "weekEndDate": { "type": "string" },
+        "title": { "type": "string" },
+        "sourceInputMethod": { "type": "string", "enum": ["CAMERA_CAPTURE", "GALLERY_OR_FILE_UPLOAD", "KEEP_STYLE_WRITE_PLAN"] },
+        "sourceNoteId": { "type": "string" },
+        "objectives": { "type": "array" },
+        "fridayExamSubjects": { "type": "array" },
+        "fridayExamFocusNote": { "type": "string" },
+        "status": { "type": "string", "enum": ["DRAFT", "CONFIRMED", "ACTIVE", "ARCHIVED"] },
+        "evaluationScore": { "type": "integer" },
+        "evaluationVerdict": { "type": "string", "enum": ["INSUFFICIENT", "REALISTIC_BELOW_OPTIMAL", "APPROPRIATE", "AMBITIOUS", "UNREALISTIC"] },
+        "evaluationSummary": { "type": "string" },
+        "revisionNumber": { "type": "integer" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "userId",
+        "weekStartDate",
+        "weekEndDate",
+        "title",
+        "sourceInputMethod",
+        "objectives",
+        "fridayExamSubjects",
+        "fridayExamFocusNote",
+        "status",
+        "evaluationSummary",
+        "revisionNumber",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "DailyActivity": {
+      "title": "DailyActivity",
+      "description": "Individual academic activity assigned to a day inside a Saturday-to-Friday weekly plan",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "weeklyPlanId": { "type": "string" },
+        "plannedDate": { "type": "string" },
+        "dayOfWeek": { "type": "string", "enum": ["SATURDAY", "SUNDAY", "MONDAY", "TUESDAY", "WEDNESDAY", "THURSDAY", "FRIDAY_EXAM"] },
+        "subjectId": { "type": "string" },
+        "subjectName": { "type": "string" },
+        "chapterOrTopic": { "type": "string" },
+        "title": { "type": "string" },
+        "description": { "type": "string" },
+        "activityType": { "type": "string", "enum": ["NEW_CHAPTER", "REVISION", "PROBLEM_SOLVING", "MCQ_DRILL", "CQ_WRITING", "NOTE_MAKING", "EXAM_PREP", "FRIDAY_EXAM", "CUSTOM"] },
+        "priority": { "type": "string", "enum": ["LOW", "MEDIUM", "HIGH", "CRITICAL"] },
+        "estimatedDurationMinutes": { "type": "integer" },
+        "actualDurationMinutes": { "type": "integer" },
+        "preferredTimeSlot": { "type": "string" },
+        "status": { "type": "string", "enum": ["PENDING", "IN_PROGRESS", "COMPLETED", "PARTIALLY_COMPLETED", "POSTPONED", "SKIPPED", "CANCELLED"] },
+        "sortOrder": { "type": "integer" },
+        "sourceMethod": { "type": "string", "enum": ["CAMERA_CAPTURE", "GALLERY_OR_FILE_UPLOAD", "KEEP_STYLE_WRITE_PLAN"] },
+        "linkedNoteId": { "type": "string" },
+        "uncertaintyNote": { "type": "string" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "userId",
+        "weeklyPlanId",
+        "plannedDate",
+        "dayOfWeek",
+        "subjectName",
+        "chapterOrTopic",
+        "title",
+        "description",
+        "activityType",
+        "priority",
+        "estimatedDurationMinutes",
+        "status",
+        "sortOrder",
+        "sourceMethod",
+        "uncertaintyNote",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "PlannerNote": {
+      "title": "PlannerNote",
+      "description": "Keep-style planning note or checklist preserved independently of converted weekly plans",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "title": { "type": "string" },
+        "bodyText": { "type": "string" },
+        "isChecklistMode": { "type": "boolean" },
+        "checklistItems": { "type": "array" },
+        "targetWeekStartDate": { "type": "string" },
+        "linkedSubjectId": { "type": "string" },
+        "tags": { "type": "array" },
+        "convertedPlanId": { "type": "string" },
+        "isPinned": { "type": "boolean" },
+        "lastEditedAtMillis": { "type": "integer" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "userId",
+        "title",
+        "bodyText",
+        "isChecklistMode",
+        "checklistItems",
+        "tags",
+        "isPinned",
+        "lastEditedAtMillis",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "ScheduleBlock": {
+      "title": "ScheduleBlock",
+      "description": "User-confirmed fixed time block (college, online class, sleep, coaching, responsibilities)",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "title": { "type": "string" },
+        "blockType": { "type": "string", "enum": ["COLLEGE", "ONLINE_CLASS", "COACHING", "SLEEP", "MEALS_COMMUTE", "RESPONSIBILITY", "BREAK"] },
+        "startTime24": { "type": "string" },
+        "endTime24": { "type": "string" },
+        "daysOfWeek": { "type": "array" },
+        "isConfirmedByUser": { "type": "boolean" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "userId",
+        "title",
+        "blockType",
+        "startTime24",
+        "endTime24",
+        "daysOfWeek",
+        "isConfirmedByUser",
+        "createdAt",
+        "updatedAt"
+      ]
     }
   },
   "firestore": {
@@ -205,6 +349,22 @@
     "/users/{userId}/academicRecords/{recordId}": {
       "schema": { "$ref": "#/entities/AcademicRecord" },
       "description": "User's verified examination results and academic history"
+    },
+    "/users/{userId}/weeklyPlans/{planId}": {
+      "schema": { "$ref": "#/entities/WeeklyPlan" },
+      "description": "User's weekly Saturday-to-Friday plans"
+    },
+    "/users/{userId}/dailyActivities/{activityId}": {
+      "schema": { "$ref": "#/entities/DailyActivity" },
+      "description": "User's daily study activities and completion logs"
+    },
+    "/users/{userId}/plannerNotes/{noteId}": {
+      "schema": { "$ref": "#/entities/PlannerNote" },
+      "description": "User's Keep-style planning notes and checklists"
+    },
+    "/users/{userId}/scheduleBlocks/{blockId}": {
+      "schema": { "$ref": "#/entities/ScheduleBlock" },
+      "description": "User's fixed daily schedule commitments"
     }
   }
 }

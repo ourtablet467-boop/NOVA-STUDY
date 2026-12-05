@@ -74,4 +74,14 @@ object NovaSubRoutes {
     const val SUBJECTS = "profile/subjects"
     const val SETTINGS_PRIVACY = "profile/settings_privacy"
     const val EDIT_PROFILE = "profile/edit_identity"
+
+    // Part 2: Planner sub-routes
+    const val PLANNER_CAMERA = "planner/camera"
+    const val PLANNER_GALLERY = "planner/gallery"
+    const val PLANNER_WRITE_NOTE = "planner/write_note"
+    const val PLANNER_IMPORT_REVIEW = "planner/import_review"
+    const val PLANNER_PATHWAY = "planner/pathway"
+    const val PLANNER_WEEK_EDITOR = "planner/week_editor"
+    const val PLANNER_DAY_DETAIL = "planner/day_detail"
+    const val PLANNER_SCHEDULE_BLOCKS = "planner/schedule_blocks"
 }

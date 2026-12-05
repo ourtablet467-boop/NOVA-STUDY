@@ -21,8 +21,10 @@ import androidx.compose.material.icons.rounded.CalendarMonth
 import androidx.compose.material.icons.rounded.CheckCircle
 import androidx.compose.material.icons.rounded.CloudSync
 import androidx.compose.material.icons.rounded.Psychology
+import androidx.compose.material.icons.rounded.Route
 import androidx.compose.material.icons.rounded.Timer
 import androidx.compose.material3.Button
+import androidx.compose.material3.Checkbox
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Icon
 import androidx.compose.material3.LinearProgressIndicator
@@ -37,6 +39,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextDecoration
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.example.core.common.SyncStatus
@@ -47,8 +50,11 @@ import com.example.core.design.NovaCard
 import com.example.core.design.NovaTactileButton
 import com.example.core.design.SectionHeader
 import com.example.core.design.SyncStatusBadge
+import com.example.domain.model.ActivityStatus
+import com.example.domain.model.FutureModuleContracts.StudyDayOfWeek
 import com.example.domain.model.LanguageOption
 import com.example.domain.model.NovaSceneType
+import com.example.domain.planner.PlannerDateUtils
 import com.example.feature.nova.NovaFullScreenScene
 import com.example.feature.nova.NovaInteractiveStage
 import java.util.Locale
@@ -60,7 +66,9 @@ fun HomeScreen(
     onNavigateToRecords: () -> Unit,
     onNavigateToSubjects: () -> Unit,
     onNavigateToPlanner: () -> Unit,
-    onNavigateToFocus: () -> Unit
+    onNavigateToFocus: () -> Unit,
+    onNavigateToPathway: () -> Unit = onNavigateToPlanner,
+    onOpenTodayPlanner: () -> Unit = onNavigateToPlanner
 ) {
     val data by viewModel.uiData.collectAsStateWithLifecycle()
     val critiqueState by viewModel.critiqueState.collectAsStateWithLifecycle()
@@ -371,42 +379,150 @@ fun HomeScreen(
             }
         }
 
-        // Honest Today's Overview (No fabricated study hours or tasks)
+        // Real Today's Execution connected to Part 2 Weekly Planner (never fabricated)
         item {
             Column(modifier = Modifier.widthIn(max = 600.dp).fillMaxWidth()) {
-                SectionHeader(title = "Today's Execution")
+                SectionHeader(
+                    title = "Today's Execution",
+                    actionLabel = if (data.activeWeeklyPlan != null) "Pathway" else "Open Planner",
+                    onActionClick = if (data.activeWeeklyPlan != null) onNavigateToPathway else onNavigateToPlanner
+                )
                 Spacer(Modifier.height(8.dp))
-                NovaCard(containerColor = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.45f)) {
-                    Row(verticalAlignment = Alignment.CenterVertically) {
-                        Icon(
-                            imageVector = Icons.Rounded.CalendarMonth,
-                            contentDescription = null,
-                            tint = MaterialTheme.colorScheme.primary
-                        )
-                        Spacer(Modifier.width(10.dp))
-                        Column(modifier = Modifier.weight(1f)) {
-                            Text(
-                                text = "Weekly Planner & 7-Day Pathway (Part 2)",
-                                style = MaterialTheme.typography.titleSmall
+                val isFridayExam = PlannerDateUtils.dayOfWeekForDate(data.todayDhaka) == StudyDayOfWeek.FRIDAY_EXAM
+                NovaCard(
+                    modifier = Modifier.testTag("home_today_execution_card"),
+                    containerColor = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.45f)
+                ) {
+                    if (data.activeWeeklyPlan == null && data.todayActivities.isEmpty()) {
+                        Row(verticalAlignment = Alignment.CenterVertically) {
+                            Icon(
+                                imageVector = Icons.Rounded.CalendarMonth,
+                                contentDescription = null,
+                                tint = MaterialTheme.colorScheme.primary
                             )
+                            Spacer(Modifier.width(10.dp))
+                            Column(modifier = Modifier.weight(1f)) {
+                                Text(
+                                    text = "No Weekly Plan Active",
+                                    style = MaterialTheme.typography.titleSmall,
+                                    fontWeight = FontWeight.Bold
+                                )
+                                Text(
+                                    text = "No daily activities scheduled yet. Snap your diary, upload a screenshot/PDF, or write a Keep-style note in Planner.",
+                                    style = MaterialTheme.typography.bodySmall,
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                                )
+                            }
+                        }
+                        Spacer(Modifier.height(10.dp))
+                        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                            Button(
+                                onClick = onNavigateToPlanner,
+                                modifier = Modifier.weight(1f).testTag("home_open_planner_button")
+                            ) {
+                                Icon(Icons.Rounded.CalendarMonth, contentDescription = null, modifier = Modifier.size(16.dp))
+                                Spacer(Modifier.width(4.dp))
+                                Text("Create Plan")
+                            }
+                            OutlinedButton(onClick = onNavigateToFocus, modifier = Modifier.weight(1f)) {
+                                Icon(Icons.Rounded.Timer, contentDescription = null, modifier = Modifier.size(16.dp))
+                                Spacer(Modifier.width(4.dp))
+                                Text("Focus")
+                            }
+                        }
+                    } else {
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            horizontalArrangement = Arrangement.SpaceBetween,
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            Column(modifier = Modifier.weight(1f)) {
+                                Text(
+                                    text = data.activeWeeklyPlan?.title ?: "This Week's Schedule",
+                                    style = MaterialTheme.typography.titleSmall,
+                                    fontWeight = FontWeight.Bold
+                                )
+                                Text(
+                                    text = if (isFridayExam) "Friday Weekly Exam Day • ${data.todayDhaka}"
+                                    else "${data.weekCompletedCount}/${data.weekActivitiesCount} weekly activities done",
+                                    style = MaterialTheme.typography.labelSmall,
+                                    color = if (isFridayExam) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant
+                                )
+                            }
+                            if (isFridayExam) {
+                                Surface(
+                                    shape = RoundedCornerShape(8.dp),
+                                    color = MaterialTheme.colorScheme.primaryContainer
+                                ) {
+                                    Text(
+                                        text = "EXAM DAY",
+                                        style = MaterialTheme.typography.labelSmall,
+                                        color = MaterialTheme.colorScheme.onPrimaryContainer,
+                                        fontWeight = FontWeight.Bold,
+                                        modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp)
+                                    )
+                                }
+                            }
+                        }
+                        if (data.weekActivitiesCount > 0) {
+                            Spacer(Modifier.height(6.dp))
+                            LinearProgressIndicator(
+                                progress = { data.weekCompletedCount.toFloat() / data.weekActivitiesCount.coerceAtLeast(1) },
+                                modifier = Modifier.fillMaxWidth()
+                            )
+                        }
+                        Spacer(Modifier.height(8.dp))
+                        if (data.todayActivities.isEmpty()) {
                             Text(
-                                text = "No daily activities scheduled yet. Camera diary scan, file import, and Google Keep-style notes connect here in Part 2.",
+                                text = "Nothing scheduled specifically for today (${data.todayDhaka}). Open the 7-day pathway to assign or adjust tasks.",
                                 style = MaterialTheme.typography.bodySmall,
                                 color = MaterialTheme.colorScheme.onSurfaceVariant
                             )
+                        } else {
+                            data.todayActivities.take(4).forEach { act ->
+                                val done = act.status == ActivityStatus.COMPLETED
+                                Row(
+                                    modifier = Modifier.fillMaxWidth(),
+                                    verticalAlignment = Alignment.CenterVertically
+                                ) {
+                                    Checkbox(
+                                        checked = done,
+                                        onCheckedChange = { viewModel.toggleTodayActivityCompleted(act) }
+                                    )
+                                    Column(modifier = Modifier.weight(1f)) {
+                                        Text(
+                                            text = act.title,
+                                            style = MaterialTheme.typography.bodyMedium,
+                                            textDecoration = if (done) TextDecoration.LineThrough else TextDecoration.None
+                                        )
+                                        Text(
+                                            text = "${act.subjectName} • ${act.estimatedDurationMinutes}m",
+                                            style = MaterialTheme.typography.labelSmall,
+                                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                                        )
+                                    }
+                                }
+                            }
+                            if (data.todayActivities.size > 4) {
+                                Text(
+                                    text = "+${data.todayActivities.size - 4} more tasks today",
+                                    style = MaterialTheme.typography.labelSmall,
+                                    color = MaterialTheme.colorScheme.primary
+                                )
+                            }
                         }
-                    }
-                    Spacer(Modifier.height(10.dp))
-                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                        OutlinedButton(onClick = onNavigateToPlanner, modifier = Modifier.weight(1f)) {
-                            Icon(Icons.Rounded.CalendarMonth, contentDescription = null, modifier = Modifier.size(16.dp))
-                            Spacer(Modifier.width(4.dp))
-                            Text("Planner")
-                        }
-                        OutlinedButton(onClick = onNavigateToFocus, modifier = Modifier.weight(1f)) {
-                            Icon(Icons.Rounded.Timer, contentDescription = null, modifier = Modifier.size(16.dp))
-                            Spacer(Modifier.width(4.dp))
-                            Text("Focus")
+                        Spacer(Modifier.height(10.dp))
+                        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                            OutlinedButton(onClick = onOpenTodayPlanner, modifier = Modifier.weight(1f)) {
+                                Icon(Icons.Rounded.CalendarMonth, contentDescription = null, modifier = Modifier.size(16.dp))
+                                Spacer(Modifier.width(4.dp))
+                                Text("Today's List")
+                            }
+                            OutlinedButton(onClick = onNavigateToPathway, modifier = Modifier.weight(1f)) {
+                                Icon(Icons.Rounded.Route, contentDescription = null, modifier = Modifier.size(16.dp))
+                                Spacer(Modifier.width(4.dp))
+                                Text("Pathway")
+                            }
                         }
                     }
                 }

@@ -11,6 +11,8 @@ object FutureModuleContracts {
     // Reserved Firestore subcollection names under /users/{uid}/
     const val COLLECTION_WEEKLY_PLANS = "weeklyPlans"
     const val COLLECTION_DAILY_ACTIVITIES = "dailyActivities"
+    const val COLLECTION_PLANNER_NOTES = "plannerNotes"
+    const val COLLECTION_SCHEDULE_BLOCKS = "scheduleBlocks"
     const val COLLECTION_FOCUS_SESSIONS = "focusSessions"
     const val COLLECTION_ACTIVITY_EVENTS = "activityEvents"
     const val COLLECTION_ACCOUNTABILITY_RECORDS = "accountabilityRecords"

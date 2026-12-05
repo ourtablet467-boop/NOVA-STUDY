@@ -27,4 +27,13 @@
     <string name="action_cancel">Cancel</string>
     <string name="action_delete">Delete</string>
     <string name="action_confirm">Confirm</string>
+
+    <!-- Planner (Part 2) -->
+    <string name="planner_title">Weekly Planner</string>
+    <string name="planner_take_photo">Take Photo</string>
+    <string name="planner_upload_gallery">Upload from Gallery</string>
+    <string name="planner_write_plan">Write Plan</string>
+    <string name="planner_view_pathway">7-Day Sat–Fri Pathway</string>
+    <string name="planner_add_activity">Add Activity</string>
+    <string name="planner_convert_note">Convert to Weekly Plan</string>
 </resources>

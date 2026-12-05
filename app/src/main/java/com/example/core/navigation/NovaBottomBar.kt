@@ -81,7 +81,9 @@ fun NovaBottomBar(
                 NovaTopLevelDestination.entries.forEach { destination ->
                     val isSelected = currentRoute == destination.route ||
                         (destination == NovaTopLevelDestination.PROFILE &&
-                            currentRoute?.startsWith("profile") == true)
+                            currentRoute?.startsWith("profile") == true) ||
+                        (destination == NovaTopLevelDestination.PLANNER &&
+                            currentRoute?.startsWith("planner") == true)
                     val label = if (banglaMode) {
                         when (destination) {
                             NovaTopLevelDestination.HOME -> "হোম"

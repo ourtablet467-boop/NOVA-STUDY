@@ -82,4 +82,43 @@ object NovaContextBuilder {
             appendLine("\n=== RECENT EXAM RECORDS: None recorded yet ===")
         }
     }
+
+    fun buildPlanEvaluationContext(
+        plan: com.example.domain.model.WeeklyPlan,
+        activities: List<com.example.domain.model.AcademicActivity>,
+        deterministicEval: com.example.domain.model.PlanEvaluation,
+        profile: AcademicProfile?,
+        schedule: ScheduleProfile?,
+        scheduleBlocks: List<com.example.domain.model.ScheduleBlock>,
+        preferences: UserPreferences?,
+        subjects: List<Subject>,
+        memories: List<PersonalMemory>,
+        records: List<AcademicRecord>
+    ): String = buildString {
+        appendLine(buildProfileEvaluationContext(profile, schedule, preferences, subjects, memories, records))
+        appendLine()
+        appendLine("=== CONFIRMED FIXED SCHEDULE BLOCKS (${scheduleBlocks.count { it.isConfirmedByUser }}) ===")
+        if (scheduleBlocks.none { it.isConfirmedByUser }) {
+            appendLine("WARNING: Student has NOT confirmed exact daily schedule blocks yet.")
+        } else {
+            scheduleBlocks.filter { it.isConfirmedByUser }.forEach { blk ->
+                appendLine("- ${blk.blockType.label}: ${blk.title} (${blk.startTime24}-${blk.endTime24}) on ${blk.daysOfWeek.joinToString(",") { it.name }}")
+            }
+        }
+        appendLine()
+        appendLine("=== WEEKLY PLAN (${plan.weekStartDate} Sat -> ${plan.weekEndDate} Fri) ===")
+        appendLine("Title: ${plan.title} | Status: ${plan.status.name} | Verdict Floor: ${deterministicEval.verdict.name}")
+        appendLine("Total Planned: ${deterministicEval.totalPlannedMinutes} min vs Capacity: ${deterministicEval.confirmedWeeklyCapacityMinutes} min")
+        deterministicEval.dailyBreakdowns.forEach { day ->
+            appendLine("- ${day.dayOfWeek.name} (${day.plannedDate}): planned=${day.plannedMinutes}m, blocked=${day.blockedMinutes}m, usable=${day.usableStudyMinutes}m, overloaded=${day.overloaded}")
+        }
+        if (deterministicEval.deterministicFindings.isNotEmpty()) {
+            appendLine("Deterministic Findings:")
+            deterministicEval.deterministicFindings.forEach { appendLine("* $it") }
+        }
+        appendLine("Activities (${activities.size}):")
+        activities.take(40).forEach { act ->
+            appendLine("- [${act.plannedDate}] ${act.subjectName}: ${act.title} (${act.activityType.name}, ${act.priority.name}, ${act.estimatedDurationMinutes}m, status=${act.status.name})")
+        }
+    }
 }

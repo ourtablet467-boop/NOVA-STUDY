@@ -235,5 +235,168 @@ service cloud.firestore {
         isTimestampBounded(incoming().updatedAt) &&
         incoming().diff(existing()).affectedKeys().hasOnly(['examName', 'examDate', 'subjectName', 'marksObtained', 'maxMarks', 'grade', 'topicFeedback', 'mistakes', 'notes', 'sourceType', 'confirmedByUser', 'updatedAt']);
     }
+
+    function isIsoDate(val) {
+      return val is string && val.matches('^\\d{4}-\\d{2}-\\d{2}$');
+    }
+
+    function isTime24(val) {
+      return val is string && val.matches('^([01]?\\d|2[0-3]):[0-5]\\d$');
+    }
+
+    function isValidWeeklyPlan(data) {
+      return data.userId is string &&
+             data.userId.size() >= 1 && data.userId.size() <= 128 &&
+             isIsoDate(data.weekStartDate) &&
+             isIsoDate(data.weekEndDate) &&
+             isBoundedString(data.title, 2, 120) &&
+             data.sourceInputMethod in ['CAMERA_CAPTURE', 'GALLERY_OR_FILE_UPLOAD', 'KEEP_STYLE_WRITE_PLAN'] &&
+             (!('sourceNoteId' in data) || isBoundedString(data.sourceNoteId, 1, 128)) &&
+             data.objectives is list && data.objectives.size() <= 12 &&
+             data.fridayExamSubjects is list && data.fridayExamSubjects.size() <= 12 &&
+             isBoundedString(data.fridayExamFocusNote, 0, 500) &&
+             data.status in ['DRAFT', 'CONFIRMED', 'ACTIVE', 'ARCHIVED'] &&
+             (!('evaluationScore' in data) || (data.evaluationScore is int && data.evaluationScore >= 0 && data.evaluationScore <= 100)) &&
+             (!('evaluationVerdict' in data) || data.evaluationVerdict in ['INSUFFICIENT', 'REALISTIC_BELOW_OPTIMAL', 'APPROPRIATE', 'AMBITIOUS', 'UNREALISTIC']) &&
+             isBoundedString(data.evaluationSummary, 0, 1500) &&
+             data.revisionNumber is int && data.revisionNumber >= 1 && data.revisionNumber <= 1000;
+    }
+
+    function isValidDailyActivity(data) {
+      return data.userId is string &&
+             data.userId.size() >= 1 && data.userId.size() <= 128 &&
+             isValidId(data.weeklyPlanId) &&
+             isIsoDate(data.plannedDate) &&
+             data.dayOfWeek in ['SATURDAY', 'SUNDAY', 'MONDAY', 'TUESDAY', 'WEDNESDAY', 'THURSDAY', 'FRIDAY_EXAM'] &&
+             (!('subjectId' in data) || isBoundedString(data.subjectId, 1, 128)) &&
+             isBoundedString(data.subjectName, 1, 80) &&
+             isBoundedString(data.chapterOrTopic, 0, 200) &&
+             isBoundedString(data.title, 2, 160) &&
+             isBoundedString(data.description, 0, 1000) &&
+             data.activityType in ['NEW_CHAPTER', 'REVISION', 'PROBLEM_SOLVING', 'MCQ_DRILL', 'CQ_WRITING', 'NOTE_MAKING', 'EXAM_PREP', 'FRIDAY_EXAM', 'CUSTOM'] &&
+             data.priority in ['LOW', 'MEDIUM', 'HIGH', 'CRITICAL'] &&
+             data.estimatedDurationMinutes is int && data.estimatedDurationMinutes >= 5 && data.estimatedDurationMinutes <= 720 &&
+             (!('actualDurationMinutes' in data) || (data.actualDurationMinutes is int && data.actualDurationMinutes >= 0 && data.actualDurationMinutes <= 720)) &&
+             (!('preferredTimeSlot' in data) || isBoundedString(data.preferredTimeSlot, 0, 60)) &&
+             data.status in ['PENDING', 'IN_PROGRESS', 'COMPLETED', 'PARTIALLY_COMPLETED', 'POSTPONED', 'SKIPPED', 'CANCELLED'] &&
+             data.sortOrder is int && data.sortOrder >= 0 && data.sortOrder <= 100000 &&
+             data.sourceMethod in ['CAMERA_CAPTURE', 'GALLERY_OR_FILE_UPLOAD', 'KEEP_STYLE_WRITE_PLAN'] &&
+             (!('linkedNoteId' in data) || isBoundedString(data.linkedNoteId, 1, 128)) &&
+             isBoundedString(data.uncertaintyNote, 0, 500);
+    }
+
+    function isValidPlannerNote(data) {
+      return data.userId is string &&
+             data.userId.size() >= 1 && data.userId.size() <= 128 &&
+             isBoundedString(data.title, 0, 150) &&
+             isBoundedString(data.bodyText, 0, 20000) &&
+             data.isChecklistMode is bool &&
+             data.checklistItems is list && data.checklistItems.size() <= 80 &&
+             (!('targetWeekStartDate' in data) || isIsoDate(data.targetWeekStartDate)) &&
+             (!('linkedSubjectId' in data) || isBoundedString(data.linkedSubjectId, 1, 128)) &&
+             data.tags is list && data.tags.size() <= 10 &&
+             (!('convertedPlanId' in data) || isBoundedString(data.convertedPlanId, 1, 128)) &&
+             data.isPinned is bool &&
+             data.lastEditedAtMillis is int && data.lastEditedAtMillis >= 0;
+    }
+
+    function isValidScheduleBlock(data) {
+      return data.userId is string &&
+             data.userId.size() >= 1 && data.userId.size() <= 128 &&
+             isBoundedString(data.title, 2, 100) &&
+             data.blockType in ['COLLEGE', 'ONLINE_CLASS', 'COACHING', 'SLEEP', 'MEALS_COMMUTE', 'RESPONSIBILITY', 'BREAK'] &&
+             isTime24(data.startTime24) &&
+             isTime24(data.endTime24) &&
+             data.daysOfWeek is list && data.daysOfWeek.size() >= 1 && data.daysOfWeek.size() <= 7 &&
+             data.isConfirmedByUser is bool;
+    }
+
+    match /users/{userId}/weeklyPlans/{planId} {
+      allow list: if isOwner(userId);
+      allow get, delete: if isOwner(userId) && isValidId(planId);
+
+      allow create: if isOwner(userId) &&
+        isValidId(planId) &&
+        incoming().userId == userId &&
+        incoming().keys().hasAll(['userId', 'weekStartDate', 'weekEndDate', 'title', 'sourceInputMethod', 'objectives', 'fridayExamSubjects', 'fridayExamFocusNote', 'status', 'evaluationSummary', 'revisionNumber', 'createdAt', 'updatedAt']) &&
+        incoming().keys().hasOnly(['userId', 'weekStartDate', 'weekEndDate', 'title', 'sourceInputMethod', 'sourceNoteId', 'objectives', 'fridayExamSubjects', 'fridayExamFocusNote', 'status', 'evaluationScore', 'evaluationVerdict', 'evaluationSummary', 'revisionNumber', 'createdAt', 'updatedAt']) &&
+        isTimestampBounded(incoming().createdAt) &&
+        isTimestampBounded(incoming().updatedAt) &&
+        isValidWeeklyPlan(incoming());
+
+      allow update: if isOwner(userId) &&
+        isValidId(planId) &&
+        isValidWeeklyPlan(incoming()) &&
+        incoming().userId == existing().userId &&
+        incoming().createdAt == existing().createdAt &&
+        isTimestampBounded(incoming().updatedAt) &&
+        incoming().diff(existing()).affectedKeys().hasOnly(['weekStartDate', 'weekEndDate', 'title', 'sourceInputMethod', 'sourceNoteId', 'objectives', 'fridayExamSubjects', 'fridayExamFocusNote', 'status', 'evaluationScore', 'evaluationVerdict', 'evaluationSummary', 'revisionNumber', 'updatedAt']);
+    }
+
+    match /users/{userId}/dailyActivities/{activityId} {
+      allow list: if isOwner(userId);
+      allow get, delete: if isOwner(userId) && isValidId(activityId);
+
+      allow create: if isOwner(userId) &&
+        isValidId(activityId) &&
+        incoming().userId == userId &&
+        incoming().keys().hasAll(['userId', 'weeklyPlanId', 'plannedDate', 'dayOfWeek', 'subjectName', 'chapterOrTopic', 'title', 'description', 'activityType', 'priority', 'estimatedDurationMinutes', 'status', 'sortOrder', 'sourceMethod', 'uncertaintyNote', 'createdAt', 'updatedAt']) &&
+        incoming().keys().hasOnly(['userId', 'weeklyPlanId', 'plannedDate', 'dayOfWeek', 'subjectId', 'subjectName', 'chapterOrTopic', 'title', 'description', 'activityType', 'priority', 'estimatedDurationMinutes', 'actualDurationMinutes', 'preferredTimeSlot', 'status', 'sortOrder', 'sourceMethod', 'linkedNoteId', 'uncertaintyNote', 'createdAt', 'updatedAt']) &&
+        isTimestampBounded(incoming().createdAt) &&
+        isTimestampBounded(incoming().updatedAt) &&
+        isValidDailyActivity(incoming());
+
+      allow update: if isOwner(userId) &&
+        isValidId(activityId) &&
+        isValidDailyActivity(incoming()) &&
+        incoming().userId == existing().userId &&
+        incoming().createdAt == existing().createdAt &&
+        isTimestampBounded(incoming().updatedAt) &&
+        incoming().diff(existing()).affectedKeys().hasOnly(['weeklyPlanId', 'plannedDate', 'dayOfWeek', 'subjectId', 'subjectName', 'chapterOrTopic', 'title', 'description', 'activityType', 'priority', 'estimatedDurationMinutes', 'actualDurationMinutes', 'preferredTimeSlot', 'status', 'sortOrder', 'sourceMethod', 'linkedNoteId', 'uncertaintyNote', 'updatedAt']);
+    }
+
+    match /users/{userId}/plannerNotes/{noteId} {
+      allow list: if isOwner(userId);
+      allow get, delete: if isOwner(userId) && isValidId(noteId);
+
+      allow create: if isOwner(userId) &&
+        isValidId(noteId) &&
+        incoming().userId == userId &&
+        incoming().keys().hasAll(['userId', 'title', 'bodyText', 'isChecklistMode', 'checklistItems', 'tags', 'isPinned', 'lastEditedAtMillis', 'createdAt', 'updatedAt']) &&
+        incoming().keys().hasOnly(['userId', 'title', 'bodyText', 'isChecklistMode', 'checklistItems', 'targetWeekStartDate', 'linkedSubjectId', 'tags', 'convertedPlanId', 'isPinned', 'lastEditedAtMillis', 'createdAt', 'updatedAt']) &&
+        isTimestampBounded(incoming().createdAt) &&
+        isTimestampBounded(incoming().updatedAt) &&
+        isValidPlannerNote(incoming());
+
+      allow update: if isOwner(userId) &&
+        isValidId(noteId) &&
+        isValidPlannerNote(incoming()) &&
+        incoming().userId == existing().userId &&
+        incoming().createdAt == existing().createdAt &&
+        isTimestampBounded(incoming().updatedAt) &&
+        incoming().diff(existing()).affectedKeys().hasOnly(['title', 'bodyText', 'isChecklistMode', 'checklistItems', 'targetWeekStartDate', 'linkedSubjectId', 'tags', 'convertedPlanId', 'isPinned', 'lastEditedAtMillis', 'updatedAt']);
+    }
+
+    match /users/{userId}/scheduleBlocks/{blockId} {
+      allow list: if isOwner(userId);
+      allow get, delete: if isOwner(userId) && isValidId(blockId);
+
+      allow create: if isOwner(userId) &&
+        isValidId(blockId) &&
+        incoming().userId == userId &&
+        incoming().keys().hasAll(['userId', 'title', 'blockType', 'startTime24', 'endTime24', 'daysOfWeek', 'isConfirmedByUser', 'createdAt', 'updatedAt']) &&
+        incoming().keys().hasOnly(['userId', 'title', 'blockType', 'startTime24', 'endTime24', 'daysOfWeek', 'isConfirmedByUser', 'createdAt', 'updatedAt']) &&
+        isTimestampBounded(incoming().createdAt) &&
+        isTimestampBounded(incoming().updatedAt) &&
+        isValidScheduleBlock(incoming());
+
+      allow update: if isOwner(userId) &&
+        isValidId(blockId) &&
+        isValidScheduleBlock(incoming()) &&
+        incoming().userId == existing().userId &&
+        incoming().createdAt == existing().createdAt &&
+        isTimestampBounded(incoming().updatedAt) &&
+        incoming().diff(existing()).affectedKeys().hasOnly(['title', 'blockType', 'startTime24', 'endTime24', 'daysOfWeek', 'isConfirmedByUser', 'updatedAt']);
+    }
   }
 }

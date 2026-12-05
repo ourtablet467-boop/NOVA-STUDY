@@ -71,7 +71,9 @@ import kotlinx.coroutines.withContext
 fun SettingsPrivacyScreen(
     viewModel: ProfileViewModel,
     onBack: () -> Unit,
-    onSignedOut: () -> Unit
+    onSignedOut: () -> Unit,
+    onBeforeSignOutExtra: () -> Unit = {},
+    onDeleteAllExtra: suspend () -> Unit = {}
 ) {
     BackHandler(onBack = onBack)
     val context = LocalContext.current
@@ -248,7 +250,7 @@ fun SettingsPrivacyScreen(
                         }
                         Spacer(Modifier.height(6.dp))
                         Text(
-                            text = "Part 1 requests zero dangerous device permissions. Result sheet photos use Android's zero-permission Photo Picker. Optional Camera (Part 2) and Focus Shield Usage Access (Part 3) are requested only when you activate those modules.",
+                            text = "Profile and Exam Sheet uploads use Android's zero-permission Photo Picker & document picker. Camera permission is requested only when you tap Take Photo in Planner. Focus Shield Usage Access (Part 3) remains inactive until enabled.",
                             style = MaterialTheme.typography.bodySmall,
                             color = MaterialTheme.colorScheme.onSurfaceVariant
                         )
@@ -287,7 +289,10 @@ fun SettingsPrivacyScreen(
                                     AuthManager.signOut(
                                         credentialManager = credentialManager,
                                         scope = scope,
-                                        onBeforeSignOut = { viewModel.repository.stopRemoteSync() },
+                                        onBeforeSignOut = {
+                                            viewModel.repository.stopRemoteSync()
+                                            onBeforeSignOutExtra()
+                                        },
                                         onSignOutComplete = onSignedOut
                                     )
                                 },
@@ -331,7 +336,10 @@ fun SettingsPrivacyScreen(
             confirmButton = {
                 TextButton(onClick = {
                     showDeleteStepTwo = false
-                    viewModel.deleteAllData { onBack() }
+                    scope.launch {
+                        onDeleteAllExtra()
+                        viewModel.deleteAllData { onBack() }
+                    }
                 }) { Text("Permanently Delete", color = novaColors.danger) }
             },
             dismissButton = {
